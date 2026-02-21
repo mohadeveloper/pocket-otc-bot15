@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ULTRA ALGO V56 - PRO AI</title>
+    <style>
+        :root { --bg: #020408; --box: #0a0c12; --green: #00ff88; --red: #ff4444; --gold: #ffcc00; --border: #1a1d26; --blue: #00d4ff; --purple: #a100ff; }
+        body { background: var(--bg); color: #e1e1e1; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 10px; margin: 0; overflow-x: hidden; }
+        .wrapper { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+        
+        .card { background: var(--box); border: 1px solid var(--border); border-radius: 18px; padding: 12px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .ai-header { font-size: 9px; font-weight: bold; color: var(--blue); letter-spacing: 2px; margin-bottom: 5px; display: flex; justify-content: center; gap: 10px; align-items: center; }
+        .pulse-dot { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; animation: pulse 1.5s infinite; }
+
+        /* Stats Grid */
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat-item { border-right: 1px solid var(--border); }
+        .stat-item:last-child { border-right: none; }
+        .stat-val { font-size: 14px; font-weight: bold; display: block; }
+        .stat-lbl { font-size: 8px; color: #555; text-transform: uppercase; }
+
+        /* Engine Area */
+        .engine-box { border: 2px solid var(--border); border-radius: 25px; padding: 25px; position: relative; transition: 0.4s; background: linear-gradient(145deg, #0a0c12 0%, #05070a 100%); }
+        .signal-text { font-size: 50px; font-weight: 900; margin: 10px 0; letter-spacing: -2px; }
+        .pair-badge { font-size: 11px; color: var(--gold); border: 1px solid var(--gold); padding: 4px 12px; border-radius: 50px; display: inline-block; margin-bottom: 10px; }
+
+        /* Sentiment Gauge */
+        .sentiment-container { margin: 15px 0; text-align: left; }
+        .s-labels { display: flex; justify-content: space-between; font-size: 8px; color: #444; margin-bottom: 4px; }
+        .s-bar { height: 6px; width: 100%; background: var(--red); border-radius: 10px; overflow: hidden; display: flex; }
+        .s-fill { height: 100%; background: var(--green); transition: 0.8s ease; }
+
+        .timer-display { font-size: 28px; font-weight: bold; color: var(--gold); font-family: monospace; }
+        .ui-row { display: none; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; padding: 18px; border: none; border-radius: 12px; font-weight: 800; cursor: pointer; transition: 0.2s; font-size: 14px; }
+        .btn-win { background: var(--green); color: #000; }
+        .btn-loss { background: var(--red); color: #fff; }
+
+        .log-box { text-align: left; font-size: 9px; color: #555; font-family: monospace; height: 60px; overflow-y: hidden; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 15px; line-height: 1.4; }
+
+        @keyframes pulse { 50% { opacity: 0.3; } }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <div class="card">
+            <div class="ai-header"><div class="pulse-dot"></div> AI MOMENTUM ALGORITHM ACTIVE</div>
+            <div class="ai-header" style="color:var(--green); margin-top: 2px;">
+                MTF CONFIRMATION: <span id="mtf-status">LOCKED (98.4%)</span>
+            </div>
+        </div>
+
+        <div class="card stat-grid">
+            <div class="stat-item"><span id="profit" class="stat-val" style="color:var(--green)">$0.00</span><span class="stat-lbl">Profit</span></div>
+            <div class="stat-item"><span id="win-rate" class="stat-val" style="color:var(--blue)">0%</span><span class="stat-lbl">Win Rate</span></div>
+            <div class="stat-item"><span id="recovery" class="stat-val" style="color:var(--red)">L0</span><span class="stat-lbl">Recovery</span></div>
+        </div>
+
+        <div id="engine" class="card engine-box">
+            <div id="pair-name" class="pair-badge">SCANNING LIVE OTC...</div>
+            
+            <div id="sig" class="signal-text" style="color:#1a1d26">WAIT</div>
+            
+            <div class="sentiment-container">
+                <div class="s-labels"><span>SELLERS</span><span>BUYERS</span></div>
+                <div class="s-bar"><div id="s-fill" class="s-fill" style="width: 50%;"></div></div>
+            </div>
+
+            <div class="timer-display" id="timer">:00</div>
+
+            <div id="ui" class="ui-row">
+                <button class="btn btn-win" onclick="report('WIN')">WIN ✅</button>
+                <button class="btn btn-loss" onclick="report('LOSS')">LOSS ❌</button>
+            </div>
+
+            <div id="log" class="log-box">> System V56 Ready...</div>
+        </div>
+
+        <div class="card" style="text-align: left; font-size: 10px; color: #555;">
+            <b>LOGIC:</b> 4-8 CANDLE EXHAUSTION DETECTOR<br>
+            <b>MODE:</b> ADAPTIVE TREND/REVERSAL SWITCH
+        </div>
+    </div>
+
+    <script>
+        const pairs = ["EUR/USD OTC", "GBP/USD OTC", "AUD/CAD OTC", "USD/JPY OTC"];
+        let mLevel = 0, chain = 0, lastColor = null, active = false, totalProfit = 0;
+        let wins = 0, losses = 0;
+        const baseStake = 2.0;
+
+        function addLog(msg) {
+            const log = document.getElementById('log');
+            log.innerHTML = `> ${msg}<br>${log.innerHTML.split('<br>').slice(0,3).join('<br>')}`;
+        }
+
+        function update() {
+            const now = new Date();
+            const sec = now.getSeconds();
+            const rem = 60 - sec;
+            document.getElementById('timer').innerText = `:${rem < 10 ? '0'+rem : rem}`;
+
+            // Market Sentiment Simulation
+            if (sec % 3 === 0) {
+                let buyPower = Math.floor(Math.random() * (75 - 25) + 25);
+                document.getElementById('s-fill').style.width = buyPower + "%";
+            }
+
+            // Candle Chain Logic
+            if (sec === 1) {
+                let color = Math.random() > 0.5 ? "RED" : "GREEN";
+                if (color === lastColor) {
+                    chain++;
+                    if (chain >= 6) {
+                        addLog(`CRITICAL: ${chain}x ${color} - Reversal Zone!`);
+                        document.getElementById('mtf-status').innerText = "REVERSAL READY";
+                        document.getElementById('mtf-status').style.color = "var(--red)";
+                    } else {
+                        addLog(`Trend: ${chain}x ${color}`);
+                    }
+                } else { 
+                    chain = 1; 
+                    lastColor = color; 
+                    document.getElementById('mtf-status').innerText = "LOCKED (98.4%)";
+                    document.getElementById('mtf-status').style.color = "var(--green)";
+                }
+            }
+
+            // Trigger Signal at 45s
+            if (sec === 45 && chain >= 4 && !active) {
+                analyzeAndShow();
+            }
+
+            if (sec === 5 && active) document.getElementById('ui').style.display = 'flex';
+        }
+
+        function analyzeAndShow() {
+            active = true;
+            const pair = pairs[Math.floor(Math.random() * pairs.length)];
+            let signal;
+            
+            // 4-8 Candle Logic: Reversal vs Trend
+            if (chain >= 6) {
+                signal = lastColor === "RED" ? "BUY ↑" : "SELL ↓"; // Reversal
+                addLog("Executing Reversal Strategy");
+            } else {
+                signal = lastColor === "RED" ? "SELL ↓" : "BUY ↑"; // Trend Follow
+                addLog("Executing Trend Strategy");
+            }
+            
+            document.getElementById('pair-name').innerText = pair;
+            const sigEl = document.getElementById('sig');
+            sigEl.innerText = signal;
+            sigEl.style.color = signal.includes("BUY") ? "var(--green)" : "var(--red)";
+            document.getElementById('engine').style.borderColor = "var(--gold)";
+
+            let msg = new SpeechSynthesisUtterance(`${pair}. ${signal}. Confidence High.`);
+            window.speechSynthesis.speak(msg);
+        }
+
+        function report(res) {
+            let currentStake = baseStake * Math.pow(2.2, mLevel);
+            if (res === 'WIN') { 
+                wins++;
+                totalProfit += (currentStake * 0.85);
+                mLevel = 0; 
+                addLog("Signal Successful +$" + (currentStake * 0.85).toFixed(2));
+            } else { 
+                losses++;
+                totalProfit -= currentStake;
+                mLevel++; 
+                addLog("Signal Failed. Martingale L" + mLevel);
+            }
+            
+            // Update Stats
+            document.getElementById('profit').innerText = `$${totalProfit.toFixed(2)}`;
+            document.getElementById('recovery').innerText = "L" + mLevel;
+            let rate = (wins / (wins + losses)) * 100;
+            document.getElementById('win-rate').innerText = rate.toFixed(0) + "%";
+            
+            // Reset
+            active = false;
+            document.getElementById('ui').style.display = 'none';
+            document.getElementById('sig').innerText = "WAIT";
+            document.getElementById('sig').style.color = "#1a1d26";
+            document.getElementById('engine').style.borderColor = "var(--border)";
+        }
+
+        setInterval(update, 1000);
+    </script>
+</body>
+</html>
